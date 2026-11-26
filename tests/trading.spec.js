@@ -1,5 +1,3 @@
-// UI Automation – Trading Simulator QA Pre-Test
-// URL: https://trading-simulator-qa-test.netlify.app
 const { test, expect } = require('@playwright/test');
 const { TradingPage, parseRupiah } = require('../pages/TradingPage');
 
@@ -8,7 +6,6 @@ test.describe('Trading Simulator – basic trading flow', () => {
   let trading;
 
   test.beforeEach(async ({ page }) => {
-    // Auto-accept any confirmation dialog the app may show (e.g. when cancelling an order)
     page.on('dialog', (dialog) => dialog.accept());
     trading = new TradingPage(page);
     await trading.open();
@@ -23,12 +20,10 @@ test.describe('Trading Simulator – basic trading flow', () => {
     expect(totalCost).toBeGreaterThan(0);
     await trading.submit();
 
-    // 1) Success message appears
     const successToast = trading.toast('Order Berhasil Terisi');
     await expect(successToast).toBeVisible();
     await expect(successToast).toContainText('BUY 0.01 BTC');
 
-    // 2) IDR balance decreases by roughly the total cost (1% tolerance because the live price moves)
     await expect
       .poll(async () => trading.getAvailableBalance())
       .toBeLessThan(balanceBefore);
@@ -36,7 +31,6 @@ test.describe('Trading Simulator – basic trading flow', () => {
     const deducted = balanceBefore - balanceAfter;
     expect(Math.abs(deducted - totalCost) / totalCost).toBeLessThan(0.01);
 
-    // 3) Order history is updated
     await trading.tabOrderHistory.click();
     await expect(trading.orderRows).toHaveCount(1);
     const row = trading.orderRows.first();
@@ -46,7 +40,6 @@ test.describe('Trading Simulator – basic trading flow', () => {
     await expect(row).toContainText('0.0100 BTC');
     await expect(row).toContainText('Terisi');
 
-    // 4) Amount field is cleared after the order
     await expect(trading.inputAmount).toHaveValue('');
   });
 
@@ -66,7 +59,6 @@ test.describe('Trading Simulator – basic trading flow', () => {
   });
 
   test('AUTO-003 | Limit BUY appears in Open Orders and can be cancelled', async ({ page }) => {
-    // Limit price far below market so the order is not filled immediately
     await trading.fillOrder({ side: 'buy', type: 'limit', price: '900000000', amount: '0.01' });
     await trading.submit();
 
@@ -111,9 +103,6 @@ test.describe('Trading Simulator – basic trading flow', () => {
   }
 });
 
-// The tests below document the bugs found.
-// test.fail() = the test is EXPECTED to fail while the bug exists.
-// Once the bug is fixed, Playwright reports an "unexpected pass" so the annotation can be removed.
 test.describe('Known bugs (regression guard)', () => {
   /** @type {TradingPage} */
   let trading;
@@ -129,8 +118,6 @@ test.describe('Known bugs (regression guard)', () => {
 
     await trading.fillOrder({ side: 'buy', type: 'market', amount: '0.0001' });
 
-    // Fire two clicks back-to-back (same frame), i.e. faster than the UI can
-    // switch the button to a loading/disabled state.
     await trading.btnSubmit.evaluate((btn) => {
       btn.click();
       btn.click();
@@ -149,7 +136,6 @@ test.describe('Known bugs (regression guard)', () => {
     await trading.fillOrder({ side: 'buy', type: 'market', amount: '0.001' });
     const totalCost = await trading.getTotalCost();
 
-    // Total for 0.001 BTC should be about 0.1% of the 1 BTC price (+fee)
     expect(totalCost).toBeLessThan(lastPrice * 0.002);
   });
 });
