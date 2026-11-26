@@ -1,0 +1,13 @@
+{
+  "name": "trading-simulator-automation",
+  "version": "1.0.0",
+  "description": "UI automation tests (Playwright) for the Trading Simulator QA Pre-Test",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}
